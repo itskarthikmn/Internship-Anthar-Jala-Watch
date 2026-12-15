@@ -89,15 +89,31 @@ AntharJala/
 2. Download the `google-services.json` file.
 3. Place it in the `app/` directory of the project.
 4. Ensure **Realtime Database** is enabled in the Firebase Console.
-5. **Rules:** Set database rules to allow read/write access (for development):
+5. **Rules:** Do not leave the database open to everyone (`".read": true, ".write": true`). Anyone could then change or delete all the data. The app only reads wells and adds new ones under `borewells`, so these rules are enough:
 ```json
 {
   "rules": {
-    ".read": true,
-    ".write": true
+    ".read": false,
+    ".write": false,
+    "borewells": {
+      ".read": true,
+      "$wellId": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['depth', 'yieldValue', 'soilType', 'year', 'locationName', 'latitude', 'longitude'])",
+        "depth": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "yieldValue": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "soilType": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "year": { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "locationName": { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "latitude": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+        "longitude": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+        "$other": { ".validate": false }
+      }
+    }
   }
 }
 ```
+   Anyone can view wells and add new ones; nobody can edit or delete existing entries.
 
 ### 2. Google Maps API Key
 Open `AndroidManifest.xml` and add your actual Google Maps key:
@@ -106,6 +122,8 @@ Open `AndroidManifest.xml` and add your actual Google Maps key:
     android:name="com.google.android.geo.API_KEY"
     android:value="YOUR_API_KEY"/>
 ```
+
+In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), restrict the key to **Android apps** (your package name and SHA-1 fingerprint) and to **Maps SDK for Android**, so it cannot be used outside your app.
 
 ---
 
