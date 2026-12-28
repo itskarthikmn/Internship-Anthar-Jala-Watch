@@ -1,7 +1,6 @@
 package com.example.antharjala.ui.screens
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,18 +14,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.antharjala.R
 
 @Composable
-fun RechargeGuideScreen() {
+fun RechargeGuideScreen(onBack: () -> Unit) = AppScreen("Recharge Guide", onBack, showDataStatus = false) {
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
 
@@ -34,15 +31,8 @@ fun RechargeGuideScreen() {
     ) {
 
         Text(
-            text = "Recharge Guide",
-            color = Color.White,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
             text = "Simple groundwater recharge methods",
-            color = Color.Gray
+            color = Color.LightGray
         )
 
         RechargeCard(
@@ -121,10 +111,3 @@ fun RechargeCard(
         }
     }
 }
-
-@Preview(showBackground = true)
-@Composable
-fun PreviewRechargeGuideScreen() {
-    RechargeGuideScreen()
-}
-

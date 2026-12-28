@@ -1,49 +1,90 @@
 package com.example.antharjala.ui.screens
 
+import android.util.Log
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.antharjala.BuildConfig
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DatabaseException
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 
+enum class LoadState { LOADING, READY, FAILED }
+
 object BorewellRepository {
 
-    private val database = FirebaseDatabase.getInstance("https://anthar-jala-watch-7c616-default-rtdb.firebaseio.com/")
+    private const val TAG = "BorewellRepository"
+
+    private val database =
+        FirebaseDatabase.getInstance("https://anthar-jala-watch-7c616-default-rtdb.firebaseio.com/").apply {
+            if (BuildConfig.USE_FIREBASE_EMULATOR) useEmulator("10.0.2.2", 9000)
+            // Keeps wells readable without signal, and queues new ones until the phone is online.
+            setPersistenceEnabled(true)
+        }
     private val borewellRef = database.getReference("borewells")
 
-    // SnapshotStateList allows the UI to automatically recompose when data changes in Firebase
+    // Compose redraws the screens when any of these change.
     val borewellList = mutableStateListOf<BorewellData>()
+    var loadState by mutableStateOf(LoadState.LOADING)
+        private set
+    var isConnected by mutableStateOf(false)
+        private set
+
+    private val wellsListener = object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+            val wells = snapshot.children.mapNotNull(::readWell)
+            borewellList.clear()
+            borewellList.addAll(wells)
+            loadState = LoadState.READY
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+            Log.w(TAG, "Could not load borewells", error.toException())
+            loadState = LoadState.FAILED
+        }
+    }
 
     init {
-        // Listen for data changes in Realtime Database
-        borewellRef.addValueEventListener(object : ValueEventListener {
+        borewellRef.addValueEventListener(wellsListener)
+        database.getReference(".info/connected").addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                borewellList.clear()
-                if (snapshot.exists()) {
-                    for (dataSnapshot in snapshot.children) {
-                        val borewell = dataSnapshot.getValue(BorewellData::class.java)
-                        if (borewell != null) {
-                            borewellList.add(borewell)
-                        }
-                    }
-                } else {
-                    // Fallback to initial data if database is empty
-                    borewellList.addAll(listOf(
-                        BorewellData("150", "1000", "Red Soil", "2021", "Electronic City", 12.8391, 77.6778),
-                        BorewellData("350", "800", "Clay", "2022", "Whitefield", 12.9698, 77.7500),
-                        BorewellData("250", "1200", "Sandy", "2020", "Jayanagar", 12.9250, 77.5938)
-                    ))
-                }
+                isConnected = snapshot.getValue(Boolean::class.java) == true
             }
 
             override fun onCancelled(error: DatabaseError) {
-                // Log or handle database errors here
+                isConnected = false
             }
         })
     }
 
-    fun addBorewell(borewell: BorewellData) {
-        // Push generates a unique ID for each entry
-        borewellRef.push().setValue(borewell)
+    /** One badly formed record must not stop every other well from loading. */
+    private fun readWell(snapshot: DataSnapshot): BorewellData? = try {
+        snapshot.getValue(BorewellData::class.java)?.copy(id = snapshot.key.orEmpty())
+    } catch (e: DatabaseException) {
+        Log.w(TAG, "Skipped unreadable borewell ${snapshot.key}", e)
+        null
+    }
+
+    /** Calling this for the first time runs the init block above, which opens the connection. */
+    fun start() = Unit
+
+    fun retry() {
+        loadState = LoadState.LOADING
+        borewellRef.removeEventListener(wellsListener)
+        borewellRef.addValueEventListener(wellsListener)
+    }
+
+    /**
+     * [onResult] runs when the server accepts (true) or rejects (false) the well.
+     * While offline it does not run until the connection returns.
+     */
+    fun addBorewell(borewell: BorewellData, onResult: (Boolean) -> Unit) {
+        borewellRef.push().setValue(borewell).addOnCompleteListener { task ->
+            if (!task.isSuccessful) Log.w(TAG, "Could not save borewell", task.exception)
+            onResult(task.isSuccessful)
+        }
     }
 }

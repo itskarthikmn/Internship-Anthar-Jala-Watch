@@ -16,7 +16,18 @@
         android:theme="@style/Theme.AntharJala">
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyB7GZ_fpgUT1GP7gQq8_FikYcpElzF7yZo"/>
+            android:value="${MAPS_API_KEY}"/>
+
+        <!-- Lets the app share the exported CSV file -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"/>
+        </provider>
 
         <activity
             android:name=".MainActivity"

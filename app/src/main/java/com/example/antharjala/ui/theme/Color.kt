@@ -2,10 +2,14 @@ package com.example.antharjala.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+val Night = Color(0xFF0F172A)
+val NightCard = Color(0xFF1E293B)
+val NightOutline = Color(0xFF64748B)
+val Indigo = Color(0xFF6366F1)
+val IndigoLight = Color(0xFFA5B4FC)
+val TextMain = Color(0xFFF8FAFC)
+val TextMuted = Color(0xFFB6C2D2)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val SafeGreen = Color(0xFF4ADE80)
+val ModerateYellow = Color(0xFFFACC15)
+val CriticalRed = Color(0xFFF87171)

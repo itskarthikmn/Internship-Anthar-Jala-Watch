@@ -1,0 +1,21 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "borewells": {
+      ".read": true,
+      "$wellId": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['depth', 'yieldValue', 'soilType', 'year', 'locationName', 'latitude', 'longitude'])",
+        "depth": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,4}$/)" },
+        "yieldValue": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "soilType": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "year": { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "locationName": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 120" },
+        "latitude": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+        "longitude": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

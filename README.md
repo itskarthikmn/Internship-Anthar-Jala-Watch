@@ -1,141 +1,114 @@
-# Anthar-Jala Watch 🌍💧  
+# Anthar-Jala Watch 🌍💧
 ### Community Groundwater Monitoring System
 
-Anthar-Jala Watch is a smart Android application developed to monitor groundwater levels through community-driven borewell data collection and visualization. The application helps communities identify water-stress regions, analyze groundwater health, and promote sustainable recharge practices using interactive maps, heatmaps, analytics, and alerts.
+Anthar-Jala Watch is an Android app where people share the depth and yield of their borewells. Before paying to drill, anyone can check how deep their neighbours had to go. The shared data also shows which areas are under water stress.
 
 ---
 
-# 📱 Features
+## 📱 Features
 
-- 📍 **Live GPS-based borewell logging:** Automatically capture location coordinates.
-- ☁️ **Cloud Storage & Sync:** Real-time data synchronization using **Firebase Realtime Database**.
-- 🗺 **Google Maps integration:** Visualize all community-contributed borewell data on a map.
-- 🔥 **Heatmap visualization:** Identify groundwater stress zones dynamically.
-- 🟢🟡🔴 **Water health indicators:** Instant status (Safe / Moderate / Critical) based on borewell depth.
-- 📊 **Dynamic analytics dashboard:** Real-time metrics of community groundwater health.
-- 📘 **Recharge guide:** Sustainability awareness and educational methods.
-- 🌙 **Modern UI:** Built with Jetpack Compose following Material 3 design principles with a cyber-dark theme.
+- 🔎 **Check Before You Drill:** average depth, depth range and yield of the wells within 2, 5, 10 or 25 km of you.
+- 💧 **Add a borewell:** checked entries, with GPS or typed coordinates.
+- 📶 **Works without signal:** saved wells stay readable, and new ones upload the next time the app is open with internet.
+- 📍 **Water Map:** every well, coloured by depth, with filters.
+- 🔥 **Heat Map:** weighted by depth, so deeper wells look hotter.
+- 📊 **Analytics:** totals, village comparison and export to a spreadsheet (CSV).
+- 🔔 **Water Alerts:** wells deeper than 300 ft, deepest first.
+- 📘 **Recharge Guide:** simple ways to refill groundwater.
 
----
+### Water status
 
-# 🚀 Problem Statement
+| Borewell depth | Status |
+| --- | --- |
+| Below 200 ft | 🟢 Safe |
+| 200–300 ft | 🟡 Moderate |
+| Above 300 ft | 🔴 Critical |
 
-Groundwater levels are rapidly decreasing in many urban and rural areas. Most people realize borewell failure only after severe water scarcity occurs. There is currently no community-based platform to collectively monitor groundwater health or visualize water-stress regions.
-
-Anthar-Jala Watch addresses this challenge by enabling users to crowdsource borewell data and generate a dynamic, cloud-backed groundwater monitoring system.
-
----
-
-# 🏗 Tech Stack
-
-| Technology | Usage |
-|---|---|
-| Kotlin | Android App Development |
-| Jetpack Compose | UI Development |
-| **Firebase Realtime DB** | **Cloud Data Storage & Real-time Sync** |
-| Google Maps API | Interactive Maps |
-| Android Maps Utils | Heatmap Visualization |
-| GPS Location Services | Live Location Tracking |
-| Material 3 | UI Components |
+This is a simple guide based only on depth. Entries come from the community and are not checked, so get a groundwater survey before drilling.
 
 ---
 
-# 📂 Project Structure
+## 🏗 Tech stack
 
-```bash
-AntharJala/
-│
-├── app/src/main/java/com/example/antharjala/
-│   ├── ui/theme/screens/
-│   │   ├── HomeScreen.kt
-│   │   ├── AddBorewellScreen.kt (Cloud Connected)
-│   │   ├── MapScreen.kt
-│   │   ├── HeatMapScreen.kt
-│   │   └── BorewellRepository.kt (Firebase Integration Logic)
-│
-├── data/ (Models)
-│   └── BorewellData.kt
-│
-├── MainActivity.kt
-└── AndroidManifest.xml
+Kotlin, Jetpack Compose (Material 3), Firebase Realtime Database, Google Maps SDK, Android Maps Utils and Play Services Location.
+
+```
+app/src/main/java/com/example/antharjala/
+├── MainActivity.kt               Navigation
+└── ui/theme/screens/
+    ├── BorewellLogic.kt          Status, form checks, nearby search, CSV (unit tested)
+    ├── BorewellRepository.kt     Firebase reads and writes
+    ├── LocationHelper.kt         Permission and GPS
+    ├── CommonUi.kt               Shared layout and cards
+    └── *Screen.kt                One file per screen
+database.rules.json               Firebase security rules
 ```
 
-📊 Water Health Logic
-| Depth Level  | Status   | Indicator |
-| ------------ | -------- | --------- |
-| Below 200 ft | Safe     | 🟢 Green  |
-| 200–300 ft   | Moderate | 🟡 Yellow |
-| Above 300 ft | Critical | 🔴 Red    |
-
 ---
 
-# ▶️ How to Run the App
+## ▶️ Run the app
 
-## 📌 Prerequisites
+You need Android Studio and a Google Maps API key.
 
-- Android Studio installed.
-- Google Maps API key.
-- **Firebase Project Setup:**
-  - Project ID: `anthar-jala-watch-7c616`
-  - Database URL: `https://anthar-jala-watch-7c616-default-rtdb.firebaseio.com/`
-  - `google-services.json` file.
+1. Clone the project and open it in Android Studio.
+2. Add your key to `local.properties` in the project folder. Git ignores this file.
+   ```
+   MAPS_API_KEY=your_key_here
+   ```
+3. Press **Run**.
 
----
+In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), restrict the key to **Android apps** (package `com.example.antharjala` plus the SHA-1 of each signing key) and to **Maps SDK for Android**.
 
-# 🚀 Step 1 — Firebase & Maps Configuration
+### Your own Firebase project
 
-### 1. Firebase Setup
-1. Go to the [Firebase Console](https://console.firebase.google.com/project/anthar-jala-watch-7c616/overview).
-2. Download the `google-services.json` file.
-3. Place it in the `app/` directory of the project.
-4. Ensure **Realtime Database** is enabled in the Firebase Console.
-5. **Rules:** Do not leave the database open to everyone (`".read": true, ".write": true`). Anyone could then change or delete all the data. The app only reads wells and adds new ones under `borewells`, so these rules are enough:
-```json
-{
-  "rules": {
-    ".read": false,
-    ".write": false,
-    "borewells": {
-      ".read": true,
-      "$wellId": {
-        ".write": "!data.exists() && newData.exists()",
-        ".validate": "newData.hasChildren(['depth', 'yieldValue', 'soilType', 'year', 'locationName', 'latitude', 'longitude'])",
-        "depth": { ".validate": "newData.isString() && newData.val().length <= 20" },
-        "yieldValue": { ".validate": "newData.isString() && newData.val().length <= 20" },
-        "soilType": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "year": { ".validate": "newData.isString() && newData.val().length <= 10" },
-        "locationName": { ".validate": "newData.isString() && newData.val().length <= 120" },
-        "latitude": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
-        "longitude": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
-        "$other": { ".validate": false }
-      }
-    }
-  }
-}
+1. Create a project in the [Firebase Console](https://console.firebase.google.com/) on the free Spark plan and enable **Realtime Database**.
+2. Replace `app/google-services.json`, and the database address in `BorewellRepository.kt`.
+3. Paste `database.rules.json` into **Realtime Database → Rules** and publish. Anyone can read wells and add new ones. Nobody can change or delete them through the app.
+
+### Tests
+
 ```
-   Anyone can view wells and add new ones; nobody can edit or delete existing entries.
-
-### 2. Google Maps API Key
-Open `AndroidManifest.xml` and add your actual Google Maps key:
-```xml
-<meta-data
-    android:name="com.google.android.geo.API_KEY"
-    android:value="YOUR_API_KEY"/>
+./gradlew testDebugUnitTest
 ```
 
-In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), restrict the key to **Android apps** (your package name and SHA-1 fingerprint) and to **Maps SDK for Android**, so it cannot be used outside your app.
+To try the app without touching live data, start a local database, load the rules into it, and install a build that uses it:
+
+```
+npx firebase-tools@14 emulators:start --only database --project demo-antharjala
+curl -X PUT -H "Authorization: Bearer owner" --data-binary @database.rules.json "http://127.0.0.1:9000/.settings/rules.json?ns=anthar-jala-watch-7c616-default-rtdb"
+./gradlew installDebug -PuseFirebaseEmulator=true
+```
 
 ---
 
-# 🚀 Step 2 — Sync and Run
+## 🚀 Release for free
 
-1. **File → Sync Project with Gradle Files** in Android Studio.
-2. Select your device/emulator.
-3. Click **▶ Run**.
+### 1. Create a signing key (once)
 
-🔥 Features to Test (Cloud Sync)
-- **Add Borewell Data:** Enter details and click **Save**. Data will sync instantly to the [Firebase Data Console](https://console.firebase.google.com/project/anthar-jala-watch-7c616/database/anthar-jala-watch-7c616-default-rtdb/data/~2F).
-- **Verify Cloud Sync:** Check the console to see the entries appearing in real-time.
-- **Real-time Map:** Observe how data added by one user immediately becomes visible to all users.
+In Android Studio choose **Build → Generate Signed App Bundle or APK → APK → Create new**. Then add `keystore.properties` to the project folder. Git ignores this file too.
 
-✅ **Application successfully migrated to Firebase Cloud for centralized storage.**
+```
+storeFile=release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Back up the key file and passwords. Without them you cannot update the app on people's phones. Add this key's SHA-1 to your Maps key restrictions, or the maps will be blank.
+
+### 2. Build
+
+Raise `versionCode` in `app/build.gradle.kts` for every release, then:
+
+```
+./gradlew assembleRelease
+```
+
+The app is at `app/build/outputs/apk/release/app-release.apk`.
+
+### 3. Share it
+
+- **GitHub Releases:** attach the APK to a release and share the link.
+- **Firebase App Distribution:** invite testers by email.
+
+Google Play charges a one-time registration fee.

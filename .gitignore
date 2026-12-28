@@ -13,3 +13,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+
+# Signing secrets - never commit these
+keystore.properties
+*.jks
+*.keystore
+
+# Firebase emulator
+.firebase/
+*-debug.log

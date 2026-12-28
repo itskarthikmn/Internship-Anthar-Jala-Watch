@@ -1,75 +1,47 @@
 package com.example.antharjala.ui.screens
 
-import android.os.Bundle
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.MapView
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.antharjala.ui.theme.TextMuted
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.TileOverlayOptions
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.TileOverlay
 import com.google.maps.android.heatmaps.HeatmapTileProvider
+import com.google.maps.android.heatmaps.WeightedLatLng
 
 @Composable
-fun HeatMapScreen() {
-    val context = LocalContext.current
-    val borewells = BorewellRepository.borewellList
-    
-    // 1. Create and remember the MapView
-    val mapView = remember { MapView(context) }
+fun HeatMapScreen(onBack: () -> Unit) {
+    // Wells without a usable depth or location say nothing about water stress, so leave them out.
+    val wells = BorewellRepository.borewellList.filter { it.hasLocation && it.depthFt != null }
+    var mapLoaded by remember { mutableStateOf(false) }
+    val camera = rememberWellsCamera(wells.map { LatLng(it.latitude, it.longitude) }, mapLoaded)
 
-    // 2. Manage MapView Lifecycle
-    val lifecycleObserver = rememberMapLifecycleObserver(mapView)
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
-        lifecycle.addObserver(lifecycleObserver)
-        onDispose {
-            lifecycle.removeObserver(lifecycleObserver)
-        }
+    val provider = remember(wells) {
+        if (wells.isEmpty()) null
+        else HeatmapTileProvider.Builder()
+            .weightedData(wells.map { WeightedLatLng(LatLng(it.latitude, it.longitude), heatWeight(it.depthFt ?: 0)) })
+            .radius(50)
+            // A fixed scale, so a single shallow well stays green instead of becoming the "hottest" point.
+            .maxIntensity(3.0)
+            .build()
     }
 
-    AndroidView(
-        factory = { mapView }
-    ) { mv ->
-        mv.getMapAsync { googleMap ->
-            if (borewells.isNotEmpty()) {
-                val heatMapPoints = borewells.map { LatLng(it.latitude, it.longitude) }
-                
-                val provider = HeatmapTileProvider.Builder()
-                    .data(heatMapPoints)
-                    .build()
-
-                googleMap.clear() // Clear existing overlays
-                googleMap.addTileOverlay(TileOverlayOptions().tileProvider(provider))
-
-                // Center on the first point or a default location
-                val target = heatMapPoints.first()
-                googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(target, 10f))
-            } else {
-                // Default view if no data
-                googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(12.9716, 77.5946), 10f))
-            }
+    AppScreen("Heat Map", onBack) {
+        Text(
+            "Green: shallower wells. Red: very deep wells, or many wells close together.",
+            color = TextMuted,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        GoogleMap(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            cameraPositionState = camera,
+            onMapLoaded = { mapLoaded = true }
+        ) {
+            if (provider != null) key(provider) { TileOverlay(tileProvider = provider) }
         }
     }
 }
-
-@Composable
-fun rememberMapLifecycleObserver(mapView: MapView): LifecycleEventObserver =
-    remember(mapView) {
-        LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_CREATE -> mapView.onCreate(Bundle())
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
-                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
-                else -> throw IllegalStateException()
-            }
-        }
-    }
